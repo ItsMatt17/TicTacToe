@@ -1,13 +1,15 @@
 #include <stdio.h>
-#define INF 100000
 
+#define INF 100000
+#define max(a, b) (a > b ? a : b)
+#define min(a, b) (a < b ? a : b)
 
 typedef enum { 
     PLAYING,
     X_WIN,
     O_WIN, 
     DRAW,
-} GameStatus;
+}GameStatus;
 
 
 typedef struct { 
@@ -17,10 +19,6 @@ typedef struct {
     int turn; // x moves on 0, o moves on 1
 } GameState;
 
-
-typedef struct{ 
-    GameState state;
-} Game;
 
 static int winning_shapes[] = {
     0b000000111, 
@@ -88,12 +86,12 @@ int score(GameState state, int depth){
     return 0;
 }
 
-int max(int a, int b){ 
-    return a > b ? a : b;
-}
-int min(int a, int b){ 
-    return a < b ? a : b;
-}
+// int max(int a, int b){ 
+//     return a > b ? a : b;
+// }
+// int min(int a, int b){ 
+//     return a < b ? a : b;
+// }
 
 
 // Maximizing corresponds to the turn # 
@@ -101,8 +99,10 @@ int minimax(GameState state, int depth, int max_depth){
     if (status(state) != PLAYING) return score(state, depth);
     if (depth == max_depth) return score(state, depth);
 
+    int maximizing = state.turn;
+    
     // MAXIMIZING (O's turn)
-    if(state.turn == 1){ 
+    if(maximizing){ 
         int max_val = -INF;
         for(int i = 0; i < 9; i++){ 
             if (!valid_move(state, i)) continue;
@@ -125,16 +125,17 @@ int minimax(GameState state, int depth, int max_depth){
         return min_val;
     }
 }
-
+// TEST: 1, 5, 4, 6
 GameState ai_move(GameState state, int max_depth){ 
     int best_move = -INF;
     int best_index = 0;
     for (int i = 0; i < 9; i++) { 
         if (!valid_move(state, i)) continue;
         GameState new_state = apply_move(state, i);
-        int move = minimax(new_state, 1, max_depth);
-        if (move > best_move){ 
-            best_move = move;
+        int move_score = minimax(new_state, 1, max_depth);
+        printf("\n%d", move_score);
+        if (move_score > best_move){ 
+            best_move = move_score;
             best_index = i;
         }
     }
@@ -162,17 +163,22 @@ void clear(){
     printf("\e[1;1H\e[2J");
 }
 
-int main(void){ 
+int replay(void){ 
+    char input = 'z';
+    printf("\nTry again? (Y/N) ");
+    scanf(" %c", &input); // Space is needed between ' %c' for new line character buffer errors (no I don't understand why)
+    return (input == 'y' || input == 'Y');
+}
 
+void game(void){ 
     GameState state = {0};
-
     while(1){ 
         clear();
         render(state);
         if(status(state) != PLAYING) break;
 
         if (state.turn == 0) state = human_move(state);
-        else state = ai_move(state,  8);
+        else state = ai_move(state,  10);
     }
     switch(status(state)){
         case O_WIN : printf("\nO has won!"); break;
@@ -180,6 +186,14 @@ int main(void){
         case DRAW : printf("\nThere has been a draw"); break;
         case PLAYING : printf("\nSomething really went wrong"); break;
     }
-  return 1;
+
+}
+
+int main(void){ 
+    
+    do {
+        game();
+    } while(replay());
+    
 }
 
